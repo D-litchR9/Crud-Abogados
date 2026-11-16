@@ -11,19 +11,6 @@ require_once '../config/validaciones.php';
 $error = '';
 $id_cliente = isset($_GET['id']) && is_numeric($_GET['id']) ? (int)$_GET['id'] : null;
 
-// proceso de eliminacion
-if ($id_cliente && isset($_POST['accion']) && $_POST['accion'] === 'eliminar') {
-    try {
-        $stmt = $conexion->prepare("DELETE FROM clientes WHERE id = :id LIMIT 1");
-        $stmt->execute(['id' => $id_cliente]);
-        $_SESSION['exito'] = 'Cliente eliminado correctamente.';
-        header("Location: editar_cliente.php");
-        exit();
-    } catch (PDOException $e) {
-        $error = "Error al eliminar el cliente.";
-    }
-}
-
 // proceso de actualizacion
 if ($id_cliente && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['accion'])) {
     $nombre   = trim($_POST['nombre'] ?? '');
@@ -128,7 +115,7 @@ if ($id_cliente) {
                     </div>
                     <div class="form-title-text">
                         <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">GESTIÓN DE CLIENTES</span>
-                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar o Eliminar Cliente</h2>
+                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar  Cliente</h2>
                         <p class="mb-0 text-muted" style="font-size: 0.875rem;">Seleccione un perfil para consultar y actualizar su información.</p>
                     </div>
                 </div>
@@ -207,14 +194,6 @@ if ($id_cliente) {
                             </button>
                         </div>
                     </form>
-                    <div class="danger-zone mt-5">
-                        <form method="POST" action="editar_cliente.php?id=<?php echo $id_cliente; ?>" onsubmit="return confirm('¿Está seguro de eliminar este cliente?')">
-                            <input type="hidden" name="accion" value="eliminar">
-                            <button type="submit" class="btn btn-danger d-flex align-items-center gap-2 px-4 py-2" style="background-color: #ef4444; border: none;">
-                                <i class="fa-solid fa-trash-can"></i> Eliminar Cliente
-                            </button>
-                        </form>
-                    </div>
 
                 <?php endif; ?>
             </div>

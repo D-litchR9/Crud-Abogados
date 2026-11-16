@@ -12,8 +12,7 @@ if ($_SESSION['usuario_rol'] !== 'admin') {
 
 require_once '../config/conexion.php';
 
-if (isset($_GET['id']) && ctype_digit($_GET['id'])) {
-    try {
+if (isset($_GET['id']) && ctype_digit($_GET['id'])) {    
         $stmt = $conexion->prepare("DELETE FROM casos WHERE id = :id LIMIT 1");
         $stmt->execute(['id' => (int)$_GET['id']]);
         if ($stmt->rowCount() > 0) {
@@ -21,9 +20,6 @@ if (isset($_GET['id']) && ctype_digit($_GET['id'])) {
         } else {
             $_SESSION['error'] = 'El expediente no existe.';
         }
-    } catch (PDOException $e) {
-        $_SESSION['error'] = 'No se pudo eliminar el expediente.';
-    }
 } else {
     $_SESSION['error'] = 'Identificador de expediente no válido.';
 }

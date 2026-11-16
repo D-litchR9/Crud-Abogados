@@ -11,19 +11,6 @@ require_once '../config/validaciones.php';
 $error = '';
 $id_abogado = isset($_GET['id']) && is_numeric($_GET['id']) ? (int)$_GET['id'] : null;
 
-// proceso de eliminacion
-if ($id_abogado && isset($_POST['accion']) && $_POST['accion'] === 'eliminar') {
-    try {
-        $stmt = $conexion->prepare("DELETE FROM usuarios WHERE id = :id AND rol = 'abogado' LIMIT 1");
-        $stmt->execute(['id' => $id_abogado]);
-        $_SESSION['exito'] = 'Abogado eliminado correctamente.';
-        header("Location: editar_abogado.php");
-        exit();
-    } catch (PDOException $e) {
-        $error = "Error al eliminar el abogado.";
-    }
-}
-
 // proceso de actualizacion
 if ($id_abogado && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['accion'])) {
     $nombre        = trim($_POST['nombre'] ?? '');
@@ -141,7 +128,7 @@ if ($id_abogado) {
                     </div>
                     <div class="form-title-text">
                         <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">GESTIÓN DE PROFESIONALES</span>
-                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar o Eliminar Abogado</h2>
+                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar Abogado</h2>
                         <p class="mb-0 text-muted" style="font-size: 0.875rem;">Seleccione un perfil para consultar y actualizar su información.</p>
                     </div>
                 </div>
@@ -246,16 +233,6 @@ if ($id_abogado) {
                             </button>
                         </div>
                     </form>
-
-                    <!-- Eliminar -->
-                    <div class="danger-zone mt-5">
-                        <form method="POST" action="editar_abogado.php?id=<?php echo $id_abogado; ?>" onsubmit="return confirm('¿Está seguro de eliminar este abogado?')">
-                            <input type="hidden" name="accion" value="eliminar">
-                            <button type="submit" class="btn btn-danger d-flex align-items-center gap-2 px-4 py-2" style="background-color: #ef4444; border: none;">
-                                <i class="fa-solid fa-trash-can"></i> Eliminar Abogado
-                            </button>
-                        </form>
-                    </div>
 
                 <?php endif; ?>
             </div>

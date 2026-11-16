@@ -19,18 +19,6 @@ $id_caso = (int)$_GET['id'];
 $error = '';
 
 /* ==========================================================================
-   1. ACCION: ELIMINAR CASO (Si se presiona el boton de borrar)
-   ========================================================================== */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion_eliminar'])) {
-    $stmt_del = $conexion->prepare("DELETE FROM casos WHERE id = :id");
-    $stmt_del->execute(['id' => $id_caso]);
-    
-    $_SESSION['exito'] = 'Expediente eliminado correctamente.';
-    header("Location: panel.php");
-    exit();
-}
-
-/* ==========================================================================
    2. ACCION: ACTUALIZAR CASO (Si se presiona el boton de guardar cambios)
    ========================================================================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion_guardar'])) {
@@ -239,14 +227,6 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
                         </button>
                     </div>
                 </form>
-                <div class="danger-zone mt-5">
-                    <form action="editar_caso.php?id=<?php echo $caso['id']; ?>" method="POST" onsubmit="return confirm('¿Está seguro de eliminar definitivamente este caso?');">
-                        <button type="submit" name="accion_eliminar" class="btn btn-danger d-flex align-items-center gap-2 px-4 py-2" style="background-color: #ef4444; border: none;">
-                            <i class="fa-solid fa-trash-can"></i> Eliminar Caso Definitivamente
-                        </button>
-                    </form>
-                </div>
-
             </div>
         </div>
     </main>

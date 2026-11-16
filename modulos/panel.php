@@ -230,9 +230,6 @@ $casos = $stmt->fetchAll();
                                     <a href="editar_caso.php?id=<?php echo $caso['id']; ?>" class="btn-action edit">
                                         <i class="fa-solid fa-pen"></i> Reasignar/Editar
                                     </a>
-                                    <a href="eliminar_caso.php?id=<?php echo $caso['id']; ?>" onclick="return confirm('¿Archivar/Eliminar caso?')" class="btn-action delete">
-                                        <i class="fa-solid fa-trash"></i> Eliminar
-                                    </a>
                                 </td>
                                 <?php endif; ?>
                             </tr>

@@ -36,11 +36,12 @@ $casos = $stmt->fetchAll();
 
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del Bufete - Malvados y Asociados</title>
-    
+
     <!-- Fuentes e Iconos -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -80,7 +81,7 @@ $casos = $stmt->fetchAll();
 
     <!-- MAIN CONTENT -->
     <main class="dashboard-main">
-        
+
         <!-- Título y Fecha -->
         <div class="page-header">
             <div class="header-titles">
@@ -92,9 +93,9 @@ $casos = $stmt->fetchAll();
                 <div class="date-info">
                     <span class="date-label">Hoy</span>
                     <p class="date-value">
-                        <?php 
-                            setlocale(LC_TIME, 'es_CO.UTF-8', 'es_CO', 'Spanish_Colombia', 'es_ES.UTF-8', 'esp');
-                            echo strftime("%d de %B, %Y"); 
+                        <?php
+                        setlocale(LC_TIME, 'es_CO.UTF-8', 'es_CO', 'Spanish_Colombia', 'es_ES.UTF-8', 'esp');
+                        echo strftime("%d de %B, %Y");
                         ?>
                     </p>
                 </div>
@@ -104,65 +105,74 @@ $casos = $stmt->fetchAll();
 
         <!-- Tarjetas de Acciones (Solo Admin) -->
         <?php if ($_SESSION['usuario_rol'] === 'admin'): ?>
-        <div class="actions-grid">
-            
-            <a href="crear_caso.php" class="action-card card-primary">
-                <div class="card-left">
-                    <div class="icon-box icon-gold"><i class="fa-solid fa-plus"></i></div>
-                    <div class="card-text">
-                        <h3>Registrar Nuevo Caso</h3>
-                        <p>Crear un expediente jurídico</p>
-                    </div>
-                </div>
-                <i class="fa-solid fa-chevron-right arrow"></i>
-            </a>
+            <div class="actions-grid">
 
-            <a href="agregar_abogado.php" class="action-card">
-                <div class="card-left">
-                    <div class="icon-box icon-blue"><i class="fa-solid fa-user-plus"></i></div>
-                    <div class="card-text">
-                        <h3>Registrar Abogado</h3>
-                        <p>Agregar profesional</p>
+                <a href="crear_caso.php" class="action-card card-primary">
+                    <div class="card-left">
+                        <div class="icon-box icon-gold"><i class="fa-solid fa-plus"></i></div>
+                        <div class="card-text">
+                            <h3>Registrar Nuevo Caso</h3>
+                            <p>Crear un expediente jurídico</p>
+                        </div>
                     </div>
-                </div>
-                <i class="fa-solid fa-chevron-right arrow"></i>
-            </a>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
 
-            <a href="editar_abogado.php" class="action-card">
-                <div class="card-left">
-                    <div class="icon-box icon-blue"><i class="fa-solid fa-pen"></i></div>
-                    <div class="card-text">
-                        <h3>Editar Abogado</h3>
-                        <p>Gestionar profesionales</p>
+                <a href="agregar_abogado.php" class="action-card">
+                    <div class="card-left">
+                        <div class="icon-box icon-blue"><i class="fa-solid fa-user-plus"></i></div>
+                        <div class="card-text">
+                            <h3>Registrar Abogado</h3>
+                            <p>Agregar profesional</p>
+                        </div>
                     </div>
-                </div>
-                <i class="fa-solid fa-chevron-right arrow"></i>
-            </a>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
 
-            <a href="agregar_cliente.php" class="action-card">
-                <div class="card-left">
-                    <div class="icon-box icon-indigo"><i class="fa-solid fa-user-tie"></i></div>
-                    <div class="card-text">
-                        <h3>Registrar Cliente</h3>
-                        <p>Crear nuevo perfil</p>
+                <a href="editar_abogado.php" class="action-card">
+                    <div class="card-left">
+                        <div class="icon-box icon-blue"><i class="fa-solid fa-pen"></i></div>
+                        <div class="card-text">
+                            <h3>Editar Abogado</h3>
+                            <p>Gestionar profesionales</p>
+                        </div>
                     </div>
-                </div>
-                <i class="fa-solid fa-chevron-right arrow"></i>
-            </a>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
 
-            <a href="editar_cliente.php" class="action-card">
-                <div class="card-left">
-                    <div class="icon-box icon-indigo"><i class="fa-solid fa-user-pen"></i></div>
-                    <div class="card-text">
-                        <h3>Editar Cliente</h3>
-                        <p>Actualizar información</p>
+                <a href="agregar_cliente.php" class="action-card">
+                    <div class="card-left">
+                        <div class="icon-box icon-indigo"><i class="fa-solid fa-user-tie"></i></div>
+                        <div class="card-text">
+                            <h3>Registrar Cliente</h3>
+                            <p>Crear nuevo perfil</p>
+                        </div>
                     </div>
-                </div>
-                <i class="fa-solid fa-chevron-right arrow"></i>
-            </a>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
 
-        </div>
-        <!--Aca se pueden agregar nuevas opciones para los abogados siguiendo el if que se creo con la session-->
+                <a href="editar_cliente.php" class="action-card">
+                    <div class="card-left">
+                        <div class="icon-box icon-indigo"><i class="fa-solid fa-user-pen"></i></div>
+                        <div class="card-text">
+                            <h3>Editar Cliente</h3>
+                            <p>Actualizar información</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
+                <a href="reportes.php" class="action-card">
+                    <div class="card-left">
+                        <div class="icon-box icon-gold"><i class="fa-solid fa-chart-column"></i></div>
+                        <div class="card-text">
+                            <h3>Reportes</h3>
+                            <p>Generar informes</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
+            </div>
+            <!--Aca se pueden agregar nuevas opciones para los abogados siguiendo el if que se creo con la session-->
         <?php endif; ?>
 
         <!-- Contenedor Principal de la Tabla -->
@@ -195,7 +205,7 @@ $casos = $stmt->fetchAll();
                             <th>Abogado Asignado</th>
                             <th>Estado</th>
                             <?php if ($_SESSION['usuario_rol'] === 'admin'): ?>
-                            <th class="text-right">Acciones</th>
+                                <th class="text-right">Acciones</th>
                             <?php endif; ?>
                         </tr>
                     </thead>
@@ -214,11 +224,11 @@ $casos = $stmt->fetchAll();
                                     </div>
                                 </td>
                                 <td>
-                                    <?php 
-                                        $estado = strtolower($caso['estado']);
-                                        $claseEstado = "status-default";
-                                        if ($estado == 'abierto') $claseEstado = "status-open";
-                                        if ($estado == 'en proceso') $claseEstado = "status-process";
+                                    <?php
+                                    $estado = strtolower($caso['estado']);
+                                    $claseEstado = "status-default";
+                                    if ($estado == 'abierto') $claseEstado = "status-open";
+                                    if ($estado == 'en proceso') $claseEstado = "status-process";
                                     ?>
                                     <span class="status-badge">
                                         <span class="status-dot <?php echo $claseEstado; ?>"></span>
@@ -226,29 +236,30 @@ $casos = $stmt->fetchAll();
                                     </span>
                                 </td>
                                 <?php if ($_SESSION['usuario_rol'] === 'admin'): ?>
-                                <td class="actions-cell text-right">
-                                    <a href="editar_caso.php?id=<?php echo $caso['id']; ?>" class="btn-action edit">
-                                        <i class="fa-solid fa-pen"></i> Reasignar/Editar
-                                    </a>
-                                </td>
+                                    <td class="actions-cell text-right">
+                                        <a href="editar_caso.php?id=<?php echo $caso['id']; ?>" class="btn-action edit">
+                                            <i class="fa-solid fa-pen"></i> Reasignar/Editar
+                                        </a>
+                                    </td>
                                 <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="panel-footer">
                 <p>Mostrando <?php echo count($casos); ?> expedientes</p>
                 <div class="pagination-current">1</div>
             </div>
         </div>
     </main>
-<?php
-$exito = $_SESSION['exito'] ?? null;
-$error = $_SESSION['error'] ?? null;
-unset($_SESSION['exito'], $_SESSION['error']);
-notificaciones($error, $exito);
-?>
+    <?php
+    $exito = $_SESSION['exito'] ?? null;
+    $error = $_SESSION['error'] ?? null;
+    unset($_SESSION['exito'], $_SESSION['error']);
+    notificaciones($error, $exito);
+    ?>
 </body>
+
 </html>

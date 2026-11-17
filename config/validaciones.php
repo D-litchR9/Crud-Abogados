@@ -79,7 +79,7 @@ function notificaciones(?string $error = null, ?string $exito = null): void
         email:        { ok: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v),         msg: 'No es un correo válido' },
         password:     { ok: v => v.length >= 8 && /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v),
                         msg: 'Debe tener mínimo 8 caracteres, mayúscula, minúscula y número' },
-        fecha:        { ok: v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)), msg: 'No es una fecha válida' }
+        fecha:        { ok: v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)), msg: 'No es una fecha válida' },
         texto:    { ok: v => /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9\s.,;:()\-_\/#°"'¿?¡!]{3,150}$/.test(v), msg: 'Contiene caracteres no permitidos (3 a 150 caracteres)' },
     };
 

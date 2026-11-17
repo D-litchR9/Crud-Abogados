@@ -39,6 +39,7 @@ if ($cliente_id) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styleCliente.css">
 </head>
 
 <body class="dark-theme">
@@ -73,6 +74,9 @@ if ($cliente_id) {
                 <h2>Estado de mis Casos</h2>
                 <p>Consulte el avance de sus expedientes y el abogado a cargo.</p>
             </div>
+            <a href="solicitar_caso.php" class="btn-cliente">
+                <i class="fa-solid fa-plus"></i> Solicitar nuevo caso
+            </a>
         </div>
 
         <div class="panel-container">
@@ -81,7 +85,7 @@ if ($cliente_id) {
                     <div class="icon-box icon-gold"><i class="fa-solid fa-folder-open"></i></div>
                     <div>
                         <h3>Mis Expedientes</h3>
-                        <p>Vista de solo lectura</p>
+                        <p>Sus solicitudes y expedientes</p>
                     </div>
                 </div>
                 <div class="panel-tools">
@@ -98,11 +102,12 @@ if ($cliente_id) {
                             <th>Abogado Asignado</th>
                             <th>Estado</th>
                             <th>Fecha</th>
+                            <th class="text-right">Comprobante</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($casos)): ?>
-                            <tr><td colspan="5" class="empty-state">Todavía no tiene expedientes registrados.</td></tr>
+                            <tr><td colspan="6" class="empty-state">Todavía no tiene expedientes. Use «Solicitar nuevo caso» para registrar el primero.</td></tr>
                         <?php endif; ?>
 
                         <?php foreach ($casos as $caso): ?>
@@ -135,6 +140,11 @@ if ($cliente_id) {
                                     </span>
                                 </td>
                                 <td><?php echo $caso['fecha_creacion'] ? date('d/m/Y', strtotime($caso['fecha_creacion'])) : '-'; ?></td>
+                                <td class="text-right">
+                                    <a href="comprobante_caso.php?id=<?php echo (int)$caso['id']; ?>" class="link-comprobante">
+                                        <i class="fa-solid fa-receipt"></i> Ver comprobante
+                                    </a>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

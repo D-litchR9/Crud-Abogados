@@ -38,7 +38,7 @@ if ($id_cliente && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['accio
         } catch (PDOException $e) {
             $error = "Error al actualizar el cliente.";
         }
-    } 
+    }
 }
 
 // Cargar la lista completa de clientes 
@@ -55,21 +55,24 @@ if ($id_cliente) {
 
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Modificar Cliente - Malvados y Asociados</title>
-    
+
     <!-- Fuentes e Iconos -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- BOOTSTRAP 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- CSS PERSONALIZADO -->
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styleyBuscador.css">
 </head>
+
 <body class="dark-theme">
 
     <!-- HEADER / TOPBAR -->
@@ -99,7 +102,7 @@ if ($id_cliente) {
 
     <!-- MAIN CONTENT -->
     <main class="dashboard-main form-layout">
-        
+
         <div class="form-wrapper">
             <!-- Enlace de regreso -->
             <a href="panel.php" class="back-link">
@@ -108,14 +111,14 @@ if ($id_cliente) {
 
             <!-- Tarjeta Principal -->
             <div class="form-card">
-                
+
                 <div class="form-header-card">
                     <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.1); color: #D4AF37;">
                         <i class="fa-solid fa-user-pen"></i>
                     </div>
                     <div class="form-title-text">
                         <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">GESTIÓN DE CLIENTES</span>
-                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar  Cliente</h2>
+                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar Cliente</h2>
                         <p class="mb-0 text-muted" style="font-size: 0.875rem;">Seleccione un perfil para consultar y actualizar su información.</p>
                     </div>
                 </div>
@@ -124,6 +127,10 @@ if ($id_cliente) {
                 <form method="GET" action="editar_cliente.php" class="custom-form mb-2">
                     <div class="form-group full-width">
                         <label>Seleccione el Cliente a Modificar</label>
+                        <div class="input-with-icon mb-2">
+                            <i class="fa-solid fa-search"></i>
+                            <input type="text" id="filtroLista" placeholder="Escriba para filtrar la lista por nombre..." autocomplete="off">
+                        </div>
                         <div class="d-flex gap-3">
                             <div class="input-with-icon flex-grow-1">
                                 <i class="fa-solid fa-user-tag"></i>
@@ -153,7 +160,7 @@ if ($id_cliente) {
 
                     <!-- Formulario de Edición -->
                     <form method="POST" action="editar_cliente.php?id=<?php echo $id_cliente; ?>" class="custom-form validar-form" novalidate>
-                        
+
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Nombre Completo</label>
@@ -205,4 +212,6 @@ if ($id_cliente) {
     notificaciones($error, $exito);
     ?>
 </body>
+<script src="../js/buscadores.js"></script>
+
 </html>

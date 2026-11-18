@@ -84,6 +84,7 @@ if ($id_abogado) {
 
     <!-- CSS PERSONALIZADO -->
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styleyBuscador.css">
 </head>
 <body class="dark-theme">
 
@@ -137,6 +138,10 @@ if ($id_abogado) {
                 <form method="GET" action="editar_abogado.php" class="custom-form mb-2">
                     <div class="form-group full-width">
                         <label>Seleccione el Abogado a Modificar</label>
+                         <div class="input-with-icon mb-2">
+                            <i class="fa-solid fa-search"></i>
+                            <input type="text" id="filtroLista" placeholder="Escriba para filtrar la lista por nombre..." autocomplete="off">
+                        </div>
                         <div class="d-flex gap-3">
                             <div class="input-with-icon flex-grow-1">
                                 <i class="fa-regular fa-user"></i>
@@ -243,5 +248,6 @@ if ($id_abogado) {
     unset($_SESSION['exito']);
     notificaciones($error, $exito);
     ?>
+    <script src="../js/buscadores.js"></script>
 </body>
 </html>

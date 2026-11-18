@@ -1,0 +1,32 @@
+.lista-resultados {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: .5rem;
+    margin-bottom: 1rem;
+    max-height: 260px;
+    overflow-y: auto;
+}
+.lista-resultados[hidden] { display: none; }
+ 
+.item-resultado {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgba(31, 41, 55, .6);
+    color: var(--text-white);
+    padding: .7rem 1rem;
+    font-size: .875rem;
+    font-family: var(--font-sans);
+    cursor: pointer;
+}
+.item-resultado:last-child { border-bottom: 0; }
+.item-resultado:hover,
+.item-resultado.activo { background: var(--bg-hover); }
+.item-resultado i { color: var(--accent-gold); }
+ 
+.resultado-vacio { padding: .75rem 1rem; color: var(--text-muted); font-size: .875rem; }
+ 

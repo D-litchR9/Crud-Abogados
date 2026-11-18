@@ -188,9 +188,9 @@ $casos = $stmt->fetchAll();
                 <div class="panel-tools">
                     <div class="search-box">
                         <i class="fa-solid fa-search"></i>
-                        <input type="text" placeholder="Buscar expediente...">
+                        <input type="text" id="buscarExpediente" placeholder="Buscar expediente..." autocomplete="off">
                     </div>
-                    <span class="counter-badge"><?php echo count($casos); ?> expedientes</span>
+                    <span class="counter-badge" id="contadorExpedientes"><?php echo count($casos); ?> expedientes</span>
                 </div>
             </div>
 
@@ -260,6 +260,7 @@ $casos = $stmt->fetchAll();
     unset($_SESSION['exito'], $_SESSION['error']);
     notificaciones($error, $exito);
     ?>
+    <script src="../js/buscadores.js"></script>
 </body>
 
 </html>

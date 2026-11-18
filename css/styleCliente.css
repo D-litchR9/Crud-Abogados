@@ -1,3 +1,5 @@
+/* ESTILOS DEL PERFIL CLIENTE: panel_cliente.php, solicitar_caso.php y comprobante_caso.php */
+
 /* ---- Botones y enlaces ---- */
 .btn-cliente {
     border: 1px solid var(--accent-gold); background: var(--accent-gold); color: #111;
@@ -32,7 +34,7 @@
 .comp-numero strong { font-family: var(--font-serif); font-size: 2rem; color: var(--accent-gold); }
 
 .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; margin-bottom: 1.25rem; }
-.comp-item span { display: block; font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .25rem; }
+.comp-item > span { display: block; font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .25rem; }
 .comp-item p { margin: 0; color: var(--text-white); font-size: .95rem; }
 .comp-bloque { margin-bottom: 1.25rem; }
 .comp-titulo { font-weight: 600; font-size: 1.1rem !important; }
@@ -54,7 +56,7 @@
     .no-imprimir, .topbar, .toast-container { display: none !important; }
     .dashboard-main { padding: 0; max-width: 100%; }
     .comprobante { background: #fff !important; border: 1px solid #000 !important; color: #000 !important; }
-    .comprobante *, .comp-item p, .comp-item span, .comp-marca strong, .comp-marca span, .comp-nota {
+    .comprobante *, .comp-item p, .comp-item > span, .comp-marca strong, .comp-marca span, .comp-nota {
         color: #000 !important; background: transparent !important;
     }
     .comp-head { border-bottom: 2px solid #000; }

@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 if (!isset($_SESSION['usuario_id'])) {
     header("Location: ../auth/login.php");
     exit();
@@ -43,7 +44,7 @@ $casos = $stmt->fetchAll();
     <title>Panel del Bufete - Malvados y Asociados</title>
 
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Referencia al archivo CSS (Ajusta la ruta si es necesario) -->
@@ -73,9 +74,12 @@ $casos = $stmt->fetchAll();
             <?php if ($_SESSION['usuario_rol'] === 'admin'): ?>
                 <span class="badge-admin">Admin</span>
             <?php endif; ?>
-            <a href="../auth/logout.php" class="btn-logout">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 

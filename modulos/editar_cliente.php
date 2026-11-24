@@ -1,6 +1,7 @@
 <?php
 
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
     header("Location: panel.php");
     exit();
@@ -13,6 +14,9 @@ $id_cliente = isset($_GET['id']) && is_numeric($_GET['id']) ? (int)$_GET['id'] :
 
 // proceso de actualizacion
 if ($id_cliente && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['accion'])) {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $nombre   = trim($_POST['nombre'] ?? '');
     $telefono = trim($_POST['telefono'] ?? '');
     $correo   = trim($_POST['correo'] ?? '');
@@ -32,12 +36,14 @@ if ($id_cliente && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['accio
                 'correo'   => $correo,
                 'id'       => $id_cliente
             ]);
+            registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'editar', 'cliente', $id_cliente);
             $_SESSION['exito'] = 'Cliente actualizado correctamente.';
             header("Location: editar_cliente.php?id=" . $id_cliente);
             exit();
         } catch (PDOException $e) {
             $error = "Error al actualizar el cliente.";
         }
+    }
     }
 }
 
@@ -62,7 +68,7 @@ if ($id_cliente) {
     <title>Modificar Cliente - Malvados y Asociados</title>
 
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- BOOTSTRAP 5 -->
@@ -94,9 +100,12 @@ if ($id_cliente) {
             <?php if (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin'): ?>
                 <span class="badge-admin">Admin</span>
             <?php endif; ?>
-            <a href="../auth/logout.php" class="btn-logout text-decoration-none">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -113,12 +122,12 @@ if ($id_cliente) {
             <div class="form-card">
 
                 <div class="form-header-card">
-                    <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.1); color: #D4AF37;">
+                    <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.12); color: #D4AF37;">
                         <i class="fa-solid fa-user-pen"></i>
                     </div>
                     <div class="form-title-text">
                         <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">GESTIÓN DE CLIENTES</span>
-                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Modificar Cliente</h2>
+                        <h2 class="mb-1" style="font-family: var(--font-serif); font-size: 1.75rem;">Modificar Cliente</h2>
                         <p class="mb-0 text-muted" style="font-size: 0.875rem;">Seleccione un perfil para consultar y actualizar su información.</p>
                     </div>
                 </div>
@@ -144,7 +153,7 @@ if ($id_cliente) {
                                 </select>
                                 <i class="fa-solid fa-chevron-down select-arrow"></i>
                             </div>
-                            <button type="submit" class="btn text-white d-flex align-items-center gap-2 px-4" style="background-color: #3b82f6; border: none;">
+                            <button type="submit" class="btn btn-primary text-white d-flex align-items-center gap-2 px-4">
                                 <i class="fa-solid fa-magnifying-glass"></i> Cargar Datos
                             </button>
                         </div>
@@ -160,6 +169,7 @@ if ($id_cliente) {
 
                     <!-- Formulario de Edición -->
                     <form method="POST" action="editar_cliente.php?id=<?php echo $id_cliente; ?>" class="custom-form validar-form" novalidate>
+                        <?php echo csrf_field(); ?>
 
                         <div class="form-row">
                             <div class="form-group">
@@ -187,7 +197,7 @@ if ($id_cliente) {
                             </div>
                         </div>
 
-                        <div class="alert d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);">
+                        <div class="alert alert-info d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(59, 130, 246, 0.1); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.45);">
                             <i class="fa-solid fa-lock fs-5"></i>
                             <span style="font-size: 0.875rem;">Los cambios quedarán registrados en el historial de auditoría del sistema.</span>
                         </div>

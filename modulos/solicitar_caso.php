@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 
 // CONTROL DE ACCESO: solo el perfil Cliente solicita casos
 if (!isset($_SESSION['usuario_id'])) {
@@ -59,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'cliente_id'  => (int)$cliente_id,
             ]);
             $nuevo_id = (int)$conexion->lastInsertId();
+            registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'solicitar', 'caso', $nuevo_id, ['titulo' => $titulo]);
 
             $_SESSION['csrf'] = bin2hex(random_bytes(16)); // evita reenvios del mismo formulario
             header("Location: comprobante_caso.php?id=" . $nuevo_id . "&nuevo=1");
@@ -77,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solicitar Caso - Malvados y Asociados</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
@@ -101,9 +103,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
             <span class="badge-admin">Cliente</span>
-            <a href="../auth/logout.php" class="btn-logout">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -149,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <div class="alert d-flex align-items-center gap-3 mt-2 mb-0" role="alert"
-                         style="background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);">
+                         style="background-color: rgba(59, 130, 246, 0.1); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.45);">
                         <i class="fa-regular fa-file-lines fs-5"></i>
                         <span style="font-size: 0.875rem;">Al enviar la solicitud se generará su número de expediente y un comprobante imprimible.</span>
                     </div>

@@ -2,11 +2,11 @@
 
 /* ---- Botones y enlaces ---- */
 .btn-cliente {
-    border: 1px solid var(--accent-gold); background: var(--accent-gold); color: #111;
+    border: 1px solid var(--accent-gold); background: var(--accent-gold); color: #353535;
     border-radius: .5rem; padding: .65rem 1.1rem; font-size: .875rem; font-weight: 600;
     display: inline-flex; align-items: center; gap: .5rem; cursor: pointer;
 }
-.btn-cliente:hover { filter: brightness(1.1); color: #111; }
+.btn-cliente:hover { background: #F4D35E; border-color: #F4D35E; color: #000000; }
 .btn-cliente.sec { background: var(--bg-card); border-color: var(--border-color); color: var(--text-white); }
 .btn-cliente.sec:hover { background: var(--bg-hover); color: var(--text-white); }
 
@@ -52,14 +52,14 @@
 
 /* ---- Impresion ---- */
 @media print {
-    body, .dark-theme { background: #fff !important; color: #000 !important; display: block; }
+    body, .dark-theme { background: #FFFFFF !important; color: #353535 !important; display: block; }
     .no-imprimir, .topbar, .toast-container { display: none !important; }
     .dashboard-main { padding: 0; max-width: 100%; }
-    .comprobante { background: #fff !important; border: 1px solid #000 !important; color: #000 !important; }
+    .comprobante { background: #FFFFFF !important; border: 1px solid #353535 !important; color: #353535 !important; }
     .comprobante *, .comp-item p, .comp-item > span, .comp-marca strong, .comp-marca span, .comp-nota {
-        color: #000 !important; background: transparent !important;
+        color: #353535 !important; background: transparent !important;
     }
-    .comp-head { border-bottom: 2px solid #000; }
-    .comp-numero strong { color: #000 !important; }
+    .comp-head { border-bottom: 2px solid #353535; }
+    .comp-numero strong { color: #353535 !important; }
     .logo-icon { display: none !important; }
 }

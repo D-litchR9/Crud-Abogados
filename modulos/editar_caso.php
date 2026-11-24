@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 
 // CONTROL DE SEGURIDAD: Solo el Administrador puede editar o borrar casos
 if (!isset($_SESSION['usuario_rol']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -22,6 +23,9 @@ $error = '';
    2. ACCION: ACTUALIZAR CASO (Si se presiona el boton de guardar cambios)
    ========================================================================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion_guardar'])) {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $titulo      = trim($_POST['titulo'] ?? '');
     $descripcion = trim($_POST['descripcion'] ?? '');
     $estado      = $_POST['estado'] ?? '';
@@ -33,6 +37,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion_guardar'])) {
     ]);
     if (!$error && !in_array($estado, ['Abierto', 'En Proceso', 'Cerrado'], true)) {
         $error = "Seleccione un estado válido.";
+    }
+    $largoDescripcion = mb_strlen($descripcion);
+    if (!$error && ($largoDescripcion < 10 || $largoDescripcion > 1000)) {
+        $error = 'La descripción debe tener entre 10 y 1000 caracteres.';
+    }
+
+    if (!$error) {
+        if (!empty($abogado_id)) {
+            $stmtAbogado = $conexion->prepare("SELECT id FROM usuarios WHERE id = :id AND rol = 'abogado' LIMIT 1");
+            $stmtAbogado->execute(['id' => (int)$abogado_id]);
+            if (!$stmtAbogado->fetch()) {
+                $error = 'El abogado seleccionado no es válido.';
+            }
+        }
     }
 
     if (!$error) {
@@ -49,11 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion_guardar'])) {
             'usuario_id'  => !empty($abogado_id) ? $abogado_id : null,
             'id'          => $id_caso
         ]);
+        registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'editar', 'caso', $id_caso, ['titulo' => $titulo, 'estado' => $estado]);
 
         $_SESSION['exito'] = 'Expediente actualizado correctamente.';
         header("Location: panel.php");
         exit();
     }
+}
 }
 
 /* ==========================================================================
@@ -85,7 +105,7 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
     <title>Editar Expediente N° <?php echo str_pad($caso['id'], 3, '0', STR_PAD_LEFT); ?> - Malvados y Asociados</title>
     
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- BOOTSTRAP 5 -->
@@ -115,9 +135,12 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
             <?php if (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin'): ?>
                 <span class="badge-admin">Admin</span>
             <?php endif; ?>
-            <a href="../auth/logout.php" class="btn-logout text-decoration-none">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -135,12 +158,12 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
                 
                 <div class="d-flex justify-content-between align-items-start mb-4 pb-2">
                     <div class="d-flex gap-3">
-                        <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.1); color: #D4AF37;">
+                        <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.12); color: #D4AF37;">
                             <i class="fa-regular fa-file-lines"></i>
                         </div>
                         <div class="form-title-text">
                             <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">EDICIÓN DE EXPEDIENTE</span>
-                            <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">
+                            <h2 class="mb-1" style="font-family: var(--font-serif); font-size: 1.75rem;">
                                 Modificar Expediente N° <?php echo str_pad($caso['id'], 3, '0', STR_PAD_LEFT); ?>
                             </h2>
                             <p class="mb-0 text-muted" style="font-size: 0.875rem;">Actualice los datos operativos y el estado actual del caso.</p>
@@ -155,7 +178,7 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
                             if ($estadoActual == 'abierto') $clasePunto = "status-open";
                             if ($estadoActual == 'en proceso') $clasePunto = "status-process";
                         ?>
-                        <span class="status-badge" style="background-color: #111A24; border-color: #1f2937;">
+                        <span class="status-badge" style="background-color: #353535; border-color: #666666;">
                             <span class="status-dot <?php echo $clasePunto; ?>"></span>
                             <?php echo htmlspecialchars($caso['estado']); ?>
                         </span>
@@ -163,14 +186,15 @@ $abogados = $conexion->query("SELECT id, nombre FROM usuarios WHERE rol = 'aboga
                 </div>
 
                 <form action="editar_caso.php?id=<?php echo $caso['id']; ?>" method="POST" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
                     
                     <!-- Cliente Asociado (Solo lectura) -->
                     <div class="form-group full-width">
                         <label>Cliente Asociado</label>
                         <div class="input-with-icon">
-                            <i class="fa-solid fa-lock" style="color: #6b7280;"></i>
+                            <i class="fa-solid fa-lock" style="color: #9B9B9B;"></i>
                             <input type="text" value="<?php echo htmlspecialchars($caso['cliente_nombre']); ?>" readonly 
-                                   style="background-color: rgba(255, 255, 255, 0.02); color: #9ca3af; cursor: not-allowed; border-color: #1f2937;">
+                                   style="background-color: #353535; color: #D4D4D4; cursor: not-allowed; border-color: #666666;">
                         </div>
                     </div>
 

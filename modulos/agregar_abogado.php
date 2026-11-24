@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
     header("Location: panel.php");
     exit();
@@ -11,6 +12,9 @@ require_once '../config/validaciones.php';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $nombre        = trim($_POST['nombre'] ?? '');
     $correo        = trim($_POST['correo'] ?? '');
     $password      = trim($_POST['password'] ?? '');
@@ -44,6 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'pregunta'  => $pregunta,
                 'respuesta' => password_hash($respuesta, PASSWORD_DEFAULT)
             ]);
+            $nuevoId = (int)$conexion->lastInsertId();
+            registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'crear', 'abogado', $nuevoId, ['correo' => $correo]);
         $_SESSION['exito'] = 'Abogado registrado correctamente.';
             header("Location: panel.php");
             exit();
@@ -51,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "Error al registrar el abogado. Es posible que el correo ya exista.";
         }
     }
+}
 }
 ?>
 
@@ -62,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Registrar Abogado - Malvados y Asociados</title>
     
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- BOOTSTRAP 5 -->
@@ -90,9 +97,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
             <span class="badge-admin">Admin</span>
-            <a href="../auth/logout.php" class="btn-logout text-decoration-none">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -122,6 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
                 <form method="POST" action="agregar_abogado.php" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
                     <div class="form-group full-width">
                         <label>Nombre Completo</label>
                         <div class="input-with-icon">
@@ -143,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="input-with-icon">
                             <i class="fa-solid fa-lock"></i>
                             <input type="password" name="password" required data-validar="password" data-label="Contraseña" placeholder="Mínimo 8 caracteres">
-                            <i class="fa-regular fa-eye position-absolute" style="right: 1rem; color: #9ca3af; pointer-events: none;"></i>
+                            <i class="fa-regular fa-eye position-absolute" style="right: 1rem; color: #D4D4D4; pointer-events: none;"></i>
                         </div>
                     </div>
 
@@ -170,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <!-- Banner de Seguridad -->
-                    <div class="alert d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);">
+                    <div class="alert alert-info d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(59, 130, 246, 0.1); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.45);">
                         <i class="fa-solid fa-lock fs-5"></i>
                         <span style="font-size: 0.875rem;">La información será almacenada de forma segura y solo podrá ser consultada por administradores autorizados.</span>
                     </div>

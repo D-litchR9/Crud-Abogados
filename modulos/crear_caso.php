@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 
 // Control estricto: Solo el Administrador crea expedientes
 if (!isset($_SESSION['usuario_rol']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -18,6 +19,9 @@ $clientes = $conexion->query("SELECT id, nombre FROM clientes")->fetchAll();
 
 // 3. Procesar el formulario al enviar
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $titulo      = trim($_POST['titulo'] ?? '');
     $descripcion = trim($_POST['descripcion'] ?? '');
     $abogado_id  = $_POST['usuario_id'] ?? '';
@@ -29,6 +33,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$abogado_id, 'numero', 'Abogado asignado', false],
     ]);
 
+    $largoDescripcion = mb_strlen($descripcion);
+    if (!$error && ($largoDescripcion < 10 || $largoDescripcion > 1000)) {
+        $error = 'La descripción debe tener entre 10 y 1000 caracteres.';
+    }
+
+    if (!$error) {
+        if (!empty($abogado_id)) {
+            $stmtAbogado = $conexion->prepare("SELECT id FROM usuarios WHERE id = :id AND rol = 'abogado' LIMIT 1");
+            $stmtAbogado->execute(['id' => (int)$abogado_id]);
+            if (!$stmtAbogado->fetch()) {
+                $error = 'El abogado seleccionado no es válido.';
+            }
+        }
+    }
+
     if (!$error) {
         $stmt = $conexion->prepare("INSERT INTO casos (titulo, descripcion, usuario_id, cliente_id) VALUES (:titulo, :descripcion, :usuario_id, :cliente_id)");
         $stmt->execute([
@@ -37,10 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'usuario_id' => !empty($abogado_id) ? $abogado_id : null,
             'cliente_id' => $cliente_id
         ]);
+        $nuevoId = (int)$conexion->lastInsertId();
+        registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'crear', 'caso', $nuevoId, ['titulo' => $titulo]);
         $_SESSION['exito'] = 'Expediente registrado correctamente.';
         header("Location: panel.php");
         exit();
     }
+}
 }
 ?>
 
@@ -52,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Abrir Expediente - Malvados y Asociados</title>
     
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- BOOTSTRAP 5 -->
@@ -80,9 +102,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
             <span class="badge-admin">Admin</span>
-            <a href="../auth/logout.php" class="btn-logout text-decoration-none">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -106,6 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <form action="crear_caso.php" method="POST" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
                     
                     <div class="form-group full-width">
                         <label>Titulo del Caso</label>
@@ -151,7 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <!-- Banner de Informacion usando Bootstrap -->
-                    <div class="alert d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);">
+                    <div class="alert alert-info d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(59, 130, 246, 0.1); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.45);">
                         <i class="fa-regular fa-file-lines fs-5"></i>
                         <span style="font-size: 0.875rem;">Al registrar el caso se generará automáticamente un número de expediente único.</span>
                     </div>

@@ -16,7 +16,7 @@
     text-align: left;
     background: transparent;
     border: 0;
-    border-bottom: 1px solid rgba(31, 41, 55, .6);
+    border-bottom: 1px solid #666666;
     color: var(--text-white);
     padding: .7rem 1rem;
     font-size: .875rem;

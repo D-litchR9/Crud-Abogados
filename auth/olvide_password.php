@@ -1,195 +1,178 @@
 <?php
-session_start();
-require_once '../config/conexion.php';
 require_once '../config/seguridad.php';
+iniciar_sesion_segura();
+require_once '../config/conexion.php';
 require_once '../config/validaciones.php';
 
-if (isset($_SESSION['usuario_id'])) {
-    header("Location: ../modulos/panel.php");
+if (!empty($_SESSION['usuario_id'])) {
+    header('Location: ../modulos/panel.php');
     exit();
 }
 
-const MAX_INTENTOS = 5;
-
-if (!isset($_SESSION['reset_intentos'])) {
-    $_SESSION['reset_intentos'] = 0;
-}
-
-$error    = '';
-$paso     = 1;
-$correo   = '';
-$pregunta = '';
+$error = '';
+$mensaje = '';
+$tokenUrl = '';
+$paso = 'solicitar';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $accion = $_POST['accion'] ?? '';
-    $correo = trim($_POST['correo'] ?? '');
-
-    $stmt = $conexion->prepare(
-        "SELECT id, pregunta_seguridad, respuesta_seguridad FROM usuarios WHERE correo = :correo LIMIT 1"
-    );
-    $stmt->execute(['correo' => $correo]);
-    $usuario = $stmt->fetch();
-
-    $tienePregunta = $usuario && !empty($usuario['pregunta_seguridad']) && !empty($usuario['respuesta_seguridad']);
-
-    // ---------- PASO 1: buscar el correo y mostrar la pregunta ----------
-    if ($accion === 'buscar') {
-        if ($tienePregunta) {
-            $paso     = 2;
-            $pregunta = $usuario['pregunta_seguridad'];
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } elseif (($_POST['accion'] ?? '') === 'solicitar') {
+        $correo = mb_strtolower(trim($_POST['correo'] ?? ''));
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Ingrese un correo válido.';
         } else {
-            $error = "No encontramos una cuenta con recuperación disponible para ese correo.";
-        }
-    }
+            $mensaje = 'Si existe una cuenta con ese correo, recibirá instrucciones para restablecerla.';
+            $stmt = $conexion->prepare('SELECT id, correo FROM usuarios WHERE correo = :correo LIMIT 1');
+            $stmt->execute(['correo' => $correo]);
+            $usuario = $stmt->fetch();
 
-    // ---------- PASO 2: validar la respuesta y cambiar la contraseña ----------
-    if ($accion === 'restablecer') {
-        $respuesta = normalizar_respuesta($_POST['respuesta'] ?? '');
-        $nueva     = trim($_POST['password'] ?? '');
-        $confirmar = trim($_POST['confirmar'] ?? '');
+            if ($usuario) {
+                $conexion->prepare(
+                    'UPDATE tokens_recuperacion SET usado_en = NOW() WHERE usuario_id = :id AND usado_en IS NULL'
+                )->execute(['id' => (int)$usuario['id']]);
 
-        if (!$tienePregunta) {
-            $error = "No fue posible validar la cuenta.";
-        } elseif ($_SESSION['reset_intentos'] >= MAX_INTENTOS) {
-            $error = "Demasiados intentos fallidos. Cierre el navegador e intente más tarde.";
-        } else {
-            $paso     = 2;
-            $pregunta = $usuario['pregunta_seguridad'];
-
-            if (empty($respuesta) || empty($nueva) || empty($confirmar)) {
-                $error = "Por favor, llene todos los campos.";
-            } elseif (strlen($nueva) < 8) {
-                $error = "La nueva contraseña debe tener mínimo 8 caracteres.";
-            } elseif ($nueva !== $confirmar) {
-                $error = "Las contraseñas no coinciden.";
-            } elseif (!password_verify($respuesta, $usuario['respuesta_seguridad'])) {
-                $_SESSION['reset_intentos']++;
-                $restantes = MAX_INTENTOS - $_SESSION['reset_intentos'];
-                $error = "La respuesta es incorrecta. Intentos restantes: $restantes.";
-            } else {
-                $upd = $conexion->prepare("UPDATE usuarios SET password = :p WHERE id = :id");
-                $upd->execute([
-                    'p'  => password_hash($nueva, PASSWORD_DEFAULT),
-                    'id' => $usuario['id']
+                $token = bin2hex(random_bytes(32));
+                $stmtToken = $conexion->prepare(
+                    'INSERT INTO tokens_recuperacion (usuario_id, token_hash, expira_en)
+                     VALUES (:usuario_id, :token_hash, DATE_ADD(NOW(), INTERVAL 30 MINUTE))'
+                );
+                $stmtToken->execute([
+                    'usuario_id' => (int)$usuario['id'],
+                    'token_hash' => hash('sha256', $token),
                 ]);
 
-                $_SESSION['reset_intentos'] = 0;
-                header("Location: login.php?reset=ok");
-                exit();
+                $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+                $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
+                $tokenUrl = $protocolo . '://' . $host . $base . '/olvide_password.php?token=' . urlencode($token);
+
+                $asunto = 'Restablecer contraseña - Malvados y Asociados';
+                $cuerpo = "Utilice este enlace durante los próximos 30 minutos:\n" . $tokenUrl .
+                    "\n\nSi usted no solicitó el cambio, ignore este mensaje.";
+                $cabeceras = 'From: no-responder@localhost' . "\r\n" .
+                    'Content-Type: text/plain; charset=UTF-8';
+                @mail((string)$usuario['correo'], $asunto, $cuerpo, $cabeceras);
+
+                if (getenv('APP_ENV') === 'local') {
+                    $_SESSION['reset_debug_url'] = $tokenUrl;
+                }
+            }
+        }
+    } elseif (($_POST['accion'] ?? '') === 'restablecer') {
+        $token = trim($_POST['token'] ?? '');
+        $nueva = trim($_POST['password'] ?? '');
+        $confirmar = trim($_POST['confirmar'] ?? '');
+
+        if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
+            $error = 'El enlace de recuperación no es válido.';
+        } elseif ($nueva !== $confirmar) {
+            $error = 'Las contraseñas no coinciden.';
+            $paso = 'restablecer';
+        } else {
+            $errorPassword = validar_campo($nueva, 'password', 'Nueva contraseña');
+            if ($errorPassword) {
+                $error = $errorPassword;
+                $paso = 'restablecer';
+            } else {
+                $stmt = $conexion->prepare(
+                    'SELECT tr.id, tr.usuario_id
+                     FROM tokens_recuperacion tr
+                     WHERE tr.token_hash = :hash
+                       AND tr.usado_en IS NULL
+                       AND tr.expira_en >= NOW()
+                     LIMIT 1'
+                );
+                $stmt->execute(['hash' => hash('sha256', $token)]);
+                $registro = $stmt->fetch();
+
+                if (!$registro) {
+                    $error = 'El enlace expiró o ya fue utilizado.';
+                } else {
+                    $conexion->beginTransaction();
+                    $upd = $conexion->prepare('UPDATE usuarios SET password = :password WHERE id = :id');
+                    $upd->execute([
+                        'password' => password_hash($nueva, PASSWORD_DEFAULT),
+                        'id' => (int)$registro['usuario_id'],
+                    ]);
+                    $conexion->prepare(
+                        'UPDATE tokens_recuperacion SET usado_en = NOW()
+                         WHERE usuario_id = :usuario_id AND usado_en IS NULL'
+                    )->execute(['usuario_id' => (int)$registro['usuario_id']]);
+                    $conexion->commit();
+
+                    header('Location: login.php?reset=ok');
+                    exit();
+                }
+                $paso = 'restablecer';
             }
         }
     }
 }
-?>
 
+$token = trim($_GET['token'] ?? '');
+if ($token !== '') {
+    $paso = 'restablecer';
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recuperar Contraseña - Malvados y Asociados</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body class="dark-theme">
+<main class="dashboard-main form-layout auth-layout">
+    <div class="form-wrapper auth-wrapper">
+        <div class="auth-brand">
+            <div class="logo-icon"><i class="fa-solid fa-key"></i></div>
+            <h2>Recuperar Contraseña</h2>
+        </div>
+        <div class="form-card">
+            <?php if ($error): ?>
+                <div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
+            <?php if ($mensaje): ?>
+                <div class="alert alert-success"><?php echo htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
 
-    <main class="dashboard-main form-layout auth-layout">
-        <div class="form-wrapper auth-wrapper">
-
-            <div class="auth-brand">
-                <div class="logo-icon"><i class="fa-solid fa-key"></i></div>
-                <h2>Recuperar Contraseña</h2>
-                <p>
-                    <?php echo ($paso === 1)
-                        ? 'Escriba el correo de su cuenta'
-                        : 'Responda su pregunta de seguridad'; ?>
-                </p>
-            </div>
-
-            <div class="form-card">
-
-                <?php if (!empty($error)): ?>
-                    <div class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert" style="font-size: 0.875rem;">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                        <?php echo htmlspecialchars($error); ?>
+            <?php if ($paso === 'restablecer' && $token !== ''): ?>
+                <form method="POST" action="olvide_password.php" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="accion" value="restablecer">
+                    <input type="hidden" name="token" value="<?php echo htmlspecialchars($token, ENT_QUOTES, 'UTF-8'); ?>">
+                    <div class="form-group">
+                        <label>Nueva contraseña</label>
+                        <input type="password" name="password" required data-validar="password" data-label="Nueva contraseña" class="form-control">
                     </div>
-                <?php endif; ?>
-
-                <?php if ($paso === 1): ?>
-
-                    <!-- PASO 1 -->
-                    <form action="olvide_password.php" method="POST" class="custom-form">
-                        <input type="hidden" name="accion" value="buscar">
-
-                        <div class="form-group">
-                            <label>Correo Electrónico</label>
-                            <div class="input-with-icon">
-                                <i class="fa-regular fa-envelope"></i>
-                                <input type="email" name="correo" required value="<?php echo htmlspecialchars($correo); ?>" placeholder="usuario@correo.com">
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-success w-100 py-2">
-                            <i class="fa-solid fa-magnifying-glass"></i> Continuar
-                        </button>
-                    </form>
-
-                <?php else: ?>
-
-                    <!-- PASO 2 -->
-                    <form action="olvide_password.php" method="POST" class="custom-form">
-                        <input type="hidden" name="accion" value="restablecer">
-                        <input type="hidden" name="correo" value="<?php echo htmlspecialchars($correo); ?>">
-
-                        <div class="form-group">
-                            <label>Cuenta</label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-lock" style="color: #6b7280;"></i>
-                                <input type="text" value="<?php echo htmlspecialchars($correo); ?>" readonly
-                                       style="background-color: rgba(255,255,255,0.02); color: #9ca3af; cursor: not-allowed;">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label><?php echo htmlspecialchars($pregunta); ?></label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-key"></i>
-                                <input type="text" name="respuesta" required placeholder="Su respuesta" autocomplete="off">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Nueva Contraseña</label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-lock"></i>
-                                <input type="password" name="password" required placeholder="Mínimo 8 caracteres">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Confirmar Nueva Contraseña</label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-lock"></i>
-                                <input type="password" name="confirmar" required placeholder="Repita la contraseña">
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-success w-100 py-2">
-                            <i class="fa-solid fa-floppy-disk"></i> Cambiar Contraseña
-                        </button>
-                    </form>
-
-                <?php endif; ?>
-
-                <div class="auth-footer">
-                    <a href="login.php" class="auth-link"><i class="fa-solid fa-chevron-left"></i> Volver al inicio de sesión</a>
-                </div>
+                    <div class="form-group">
+                        <label>Confirmar contraseña</label>
+                        <input type="password" name="confirmar" required data-validar="requerido" data-label="Confirmar contraseña" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Cambiar contraseña</button>
+                </form>
+            <?php else: ?>
+                <form method="POST" action="olvide_password.php" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="accion" value="solicitar">
+                    <div class="form-group">
+                        <label>Correo electrónico</label>
+                        <input type="email" name="correo" required data-validar="email" data-label="Correo" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Enviar enlace seguro</button>
+                </form>
+            <?php endif; ?>
+            <div class="auth-footer">
+                <a href="login.php" class="auth-link">Volver al inicio de sesión</a>
             </div>
         </div>
-    </main>
-
+    </div>
+</main>
+<?php notificaciones($error, $mensaje); ?>
 </body>
 </html>

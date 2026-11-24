@@ -1,10 +1,11 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 
-// limpiar variables de seccion
+exigir_post_csrf();
+
 $_SESSION = array();
 
-// borrar la cookie  si existen
 if (ini_get("session.use_cookies")) {
     $params = session_get_cookie_params();
     setcookie(
@@ -18,7 +19,6 @@ if (ini_get("session.use_cookies")) {
     );
 }
 
-// destruir la sesión
 session_destroy();
 
 header("Location: login.php");

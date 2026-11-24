@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
     header("Location: panel.php");
     exit();
@@ -10,6 +11,9 @@ require_once '../config/validaciones.php';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $nombre   = trim($_POST['nombre'] ?? '');
     $telefono = trim($_POST['telefono'] ?? '');
     $correo   = trim($_POST['correo'] ?? '');
@@ -28,12 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'telefono' => $telefono,
                 'correo'   => $correo
             ]);
+            $nuevoId = (int)$conexion->lastInsertId();
+            registrar_auditoria($conexion, (int)$_SESSION['usuario_id'], 'crear', 'cliente', $nuevoId, ['correo' => $correo]);
             $_SESSION['exito'] = 'Cliente registrado correctamente.';
             header("Location: panel.php");
             exit();
         } catch (PDOException $e) {
             $error = "Error al guardar el cliente.";
         }
+    }
     }
 }
 ?>
@@ -46,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Registrar Cliente - Malvados y Asociados</title>
     
     <!-- Fuentes e Iconos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- BOOTSTRAP 5 -->
@@ -76,9 +83,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin'): ?>
                 <span class="badge-admin">Admin</span>
             <?php endif; ?>
-            <a href="../auth/logout.php" class="btn-logout text-decoration-none">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -94,17 +104,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- Tarjeta del Formulario -->
             <div class="form-card">
                 <div class="form-header-card">
-                    <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.1); color: #D4AF37;">
+                    <div class="icon-box icon-gold-bg d-flex align-items-center justify-content-center" style="background-color: rgba(212, 175, 55, 0.12); color: #D4AF37;">
                         <i class="fa-solid fa-user-plus"></i>
                     </div>
                     <div class="form-title-text">
                         <span class="subtitle" style="color: #D4AF37; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;">GESTIÓN DE CLIENTES</span>
-                        <h2 class="mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.75rem;">Registrar Nuevo Cliente</h2>
+                        <h2 class="mb-1" style="font-family: var(--font-serif); font-size: 1.75rem;">Registrar Nuevo Cliente</h2>
                         <p class="mb-0 text-muted" style="font-size: 0.875rem;">Complete la información para crear un nuevo perfil en el sistema.</p>
                     </div>
                 </div>
               
                 <form method="POST" action="agregar_cliente.php" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
                     <div class="form-group full-width">
                         <label>Nombre Completo</label>
                         <div class="input-with-icon">
@@ -130,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <!-- Banner de Seguridad -->
-                    <div class="alert d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);">
+                    <div class="alert alert-info d-flex align-items-center gap-3 mt-4 mb-0" role="alert" style="background-color: rgba(59, 130, 246, 0.1); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.45);">
                         <i class="fa-solid fa-lock fs-5"></i>
                         <span style="font-size: 0.875rem;">La información será almacenada de forma segura y solo podrá ser consultada por administradores autorizados.</span>
                     </div>

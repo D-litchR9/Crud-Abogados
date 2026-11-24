@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 require_once '../config/conexion.php';
 require_once '../config/validaciones.php';
 
@@ -20,6 +21,9 @@ if (isset($_GET['reset']) && $_GET['reset'] === 'ok') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_valido()) {
+        $error = 'La sesión del formulario expiró. Recargue e intente nuevamente.';
+    } else {
     $correo   = trim($_POST['correo'] ?? '');
     $password = trim($_POST['password'] ?? '');
 
@@ -29,12 +33,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ]);
 
     if (!$error) {
+        $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? 'desconocida'), 0, 45);
+        $intentosRecientes = 0;
+        try {
+            $stmtIntentos = $conexion->prepare(
+                "SELECT COUNT(*) FROM intentos_login
+                 WHERE identificador = :correo AND ip_origen = :ip
+                   AND creado_en >= (NOW() - INTERVAL 15 MINUTE)"
+            );
+            $stmtIntentos->execute(['correo' => mb_strtolower($correo), 'ip' => $ip]);
+            $intentosRecientes = (int)$stmtIntentos->fetchColumn();
+        } catch (PDOException $e) {
+            $intentosRecientes = 0;
+        }
+
+        if ($intentosRecientes >= 5) {
+            $error = 'Demasiados intentos fallidos. Espere 15 minutos e intente nuevamente.';
+        } else {
         $stmt = $conexion->prepare("SELECT * FROM usuarios WHERE correo = :correo LIMIT 1");
         $stmt->execute(['correo' => $correo]);
         $usuario = $stmt->fetch();
 
         if ($usuario && password_verify($password, $usuario['password'])) {
-            session_regenerate_id(true);
+            regenerar_sesion();
+
+            try {
+                $stmtLimpiar = $conexion->prepare(
+                    'DELETE FROM intentos_login
+                     WHERE identificador = :correo AND ip_origen = :ip'
+                );
+                $stmtLimpiar->execute(['correo' => mb_strtolower($correo), 'ip' => $ip]);
+            } catch (PDOException $e) {
+                // La migración de intentos puede no estar aplicada todavía.
+            }
 
             $_SESSION['usuario_id']     = $usuario['id'];
             $_SESSION['usuario_nombre'] = $usuario['nombre'];
@@ -44,8 +75,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header("Location: ../modulos/panel.php");
             exit();
         } else {
+            try {
+                $stmtIntento = $conexion->prepare(
+                    'INSERT INTO intentos_login (identificador, ip_origen) VALUES (:correo, :ip)'
+                );
+                $stmtIntento->execute(['correo' => mb_strtolower($correo), 'ip' => $ip]);
+            } catch (PDOException $e) {
+                error_log('No se pudo registrar el intento de inicio de sesión.');
+            }
             $error = "Credenciales incorrectas.";
         }
+        }
+    }
     }
 }
 ?>
@@ -57,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar Sesión - Malvados y Asociados</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
@@ -90,6 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form action="login.php" method="POST" class="custom-form validar-form" novalidate>
+                    <?php echo csrf_field(); ?>
 
                     <div class="form-group">
                         <label>Correo Electrónico</label>

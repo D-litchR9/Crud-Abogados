@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../config/seguridad.php';
+iniciar_sesion_segura();
 
 if (!isset($_SESSION['usuario_id'])) {
     header("Location: ../auth/login.php");
@@ -56,7 +57,7 @@ $esNuevo = isset($_GET['nuevo']) && $_GET['nuevo'] === '1';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comprobante de Radicación - Malvados y Asociados</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
@@ -79,9 +80,12 @@ $esNuevo = isset($_GET['nuevo']) && $_GET['nuevo'] === '1';
                     <p class="user-role"><?php echo e(ucfirst($rol)); ?></p>
                 </div>
             </div>
-            <a href="../auth/logout.php" class="btn-logout">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
-            </a>
+            <form action="../auth/logout.php" method="POST" class="logout-form">
+                <?php echo csrf_field(); ?>
+                <button type="submit" class="btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 
@@ -90,7 +94,7 @@ $esNuevo = isset($_GET['nuevo']) && $_GET['nuevo'] === '1';
 
         <?php if (!$caso): ?>
             <div class="comprobante text-center">
-                <i class="fa-regular fa-circle-xmark" style="font-size:2.5rem;color:#f87171;"></i>
+                <i class="fa-regular fa-circle-xmark" style="font-size:2.5rem;color:#EF4444;"></i>
                 <h2 class="mt-3">Comprobante no encontrado</h2>
                 <p class="text-muted">El expediente no existe o no tiene permiso para verlo.</p>
                 <a href="<?php echo e($volver[$rol]); ?>" class="btn-cliente mt-2"><i class="fa-solid fa-arrow-left"></i> Volver</a>

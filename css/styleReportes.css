@@ -13,8 +13,8 @@
 .btn-rep { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-white); border-radius: .5rem;
            padding: .65rem 1.1rem; font-size: .875rem; font-weight: 600; display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
 .btn-rep:hover { background: var(--bg-hover); color: var(--text-white); }
-.btn-rep.primario { background: var(--accent-gold); color: #111; border-color: var(--accent-gold); }
-.btn-rep.primario:hover { filter: brightness(1.1); color: #111; }
+.btn-rep.primario { background: var(--accent-gold); color: #353535; border-color: var(--accent-gold); }
+.btn-rep.primario:hover { background: #F4D35E; border-color: #F4D35E; color: #000000; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .stat-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: .75rem; padding: 1rem 1.25rem; }
 .stat-card span { display: block; font-size: .75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -27,14 +27,14 @@
 .solo-impresion { display: none; }
 
 @media print {
-    body, .dark-theme { background: #fff !important; color: #000 !important; display: block; }
+    body, .dark-theme { background: #FFFFFF !important; color: #353535 !important; display: block; }
     .topbar, .filtros-card, .no-imprimir, .panel-footer { display: none !important; }
     .solo-impresion { display: block !important; margin-bottom: 1rem; }
     .dashboard-main { padding: 0; max-width: 100%; }
-    .panel-container, .stat-card { background: #fff !important; border: 1px solid #999 !important; }
+    .panel-container, .stat-card { background: #FFFFFF !important; border: 1px solid #9B9B9B !important; }
     .stat-card strong, .stat-card span, .data-table th, .data-table td, .text-white, .text-gold, .panel-title h3, .panel-title p, .chip {
-        color: #000 !important; background: transparent !important; }
-    .data-table th, .data-table td { border-bottom: 1px solid #bbb !important; }
-    .barra { border: 1px solid #999; background: #fff; }
-    .barra > div { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        color: #353535 !important; background: transparent !important; }
+    .data-table th, .data-table td { border-bottom: 1px solid #D4D4D4 !important; }
+    .barra { border: 1px solid #9B9B9B; background: #FFFFFF; }
+    .barra > div { background: #666666 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

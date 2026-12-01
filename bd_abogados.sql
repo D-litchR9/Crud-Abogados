@@ -294,6 +294,12 @@ ALTER TABLE `casos`
   ADD CONSTRAINT `casos_ibfk_2` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`) ON DELETE CASCADE;
 
 --
+-- Relación entre el acceso de cliente y su perfil personal
+--
+ALTER TABLE `usuarios`
+  ADD CONSTRAINT `usuarios_cliente_fk` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `reservas`
 --
 ALTER TABLE `reservas`

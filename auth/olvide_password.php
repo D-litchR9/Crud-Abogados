@@ -3,6 +3,7 @@ require_once '../config/seguridad.php';
 iniciar_sesion_segura();
 require_once '../config/conexion.php';
 require_once '../config/validaciones.php';
+require_once '../config/correo.php';
 
 if (!empty($_SESSION['usuario_id'])) {
     header('Location: ../modulos/panel.php');
@@ -11,7 +12,7 @@ if (!empty($_SESSION['usuario_id'])) {
 
 $error = '';
 $mensaje = '';
-$tokenUrl = '';
+$enlaceLocal = '';
 $paso = 'solicitar';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -33,29 +34,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 )->execute(['id' => (int)$usuario['id']]);
 
                 $token = bin2hex(random_bytes(32));
+                $tokenHash = hash('sha256', $token);
                 $stmtToken = $conexion->prepare(
                     'INSERT INTO tokens_recuperacion (usuario_id, token_hash, expira_en)
                      VALUES (:usuario_id, :token_hash, DATE_ADD(NOW(), INTERVAL 30 MINUTE))'
                 );
                 $stmtToken->execute([
                     'usuario_id' => (int)$usuario['id'],
-                    'token_hash' => hash('sha256', $token),
+                    'token_hash' => $tokenHash,
                 ]);
 
-                $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-                $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-                $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-                $tokenUrl = $protocolo . '://' . $host . $base . '/olvide_password.php?token=' . urlencode($token);
+                $configCorreo = [];
+                $tokenUrl = '';
+                try {
+                    $configCorreo = configuracion_correo();
+                    $baseUrl = rtrim((string)($configCorreo['base_url'] ?? ''), '/');
+                    $esquema = strtolower((string)parse_url($baseUrl, PHP_URL_SCHEME));
+                    if ($baseUrl === '' || !filter_var($baseUrl, FILTER_VALIDATE_URL)
+                        || !in_array($esquema, ['http', 'https'], true)) {
+                        throw new RuntimeException('Falta configurar una APP_BASE_URL válida para el enlace de recuperación.');
+                    }
 
-                $asunto = 'Restablecer contraseña - Malvados y Asociados';
-                $cuerpo = "Utilice este enlace durante los próximos 30 minutos:\n" . $tokenUrl .
-                    "\n\nSi usted no solicitó el cambio, ignore este mensaje.";
-                $cabeceras = 'From: no-responder@localhost' . "\r\n" .
-                    'Content-Type: text/plain; charset=UTF-8';
-                @mail((string)$usuario['correo'], $asunto, $cuerpo, $cabeceras);
-
-                if (getenv('APP_ENV') === 'local') {
-                    $_SESSION['reset_debug_url'] = $tokenUrl;
+                    $tokenUrl = $baseUrl . '/auth/olvide_password.php?token=' . urlencode($token);
+                    enviar_correo_recuperacion($configCorreo, (string)$usuario['correo'], $tokenUrl);
+                } catch (Throwable $e) {
+                    error_log('No se pudo enviar el correo de recuperación: ' . $e->getMessage());
+                    if (($configCorreo['environment'] ?? '') === 'local' && $tokenUrl !== '') {
+                        $enlaceLocal = $tokenUrl;
+                        $mensaje = '';
+                    } else {
+                        try {
+                            $conexion->prepare(
+                                'UPDATE tokens_recuperacion SET usado_en = NOW() WHERE token_hash = :token_hash'
+                            )->execute(['token_hash' => $tokenHash]);
+                        } catch (PDOException $errorInvalidacion) {
+                            error_log('No se pudo invalidar el token de recuperación no enviado: ' . $errorInvalidacion->getMessage());
+                        }
+                    }
                 }
             }
         }
@@ -139,6 +154,13 @@ if ($token !== '') {
             <?php endif; ?>
             <?php if ($mensaje): ?>
                 <div class="alert alert-success"><?php echo htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
+            <?php if ($enlaceLocal !== ''): ?>
+                <div class="alert alert-warning" role="status">
+                    No se envió el correo. Configure SMTP en <code>config/correo.local.php</code>.
+                    Este enlace de prueba solo funciona en este XAMPP:
+                    <a href="<?php echo htmlspecialchars($enlaceLocal, ENT_QUOTES, 'UTF-8'); ?>">abrir recuperación</a>
+                </div>
             <?php endif; ?>
 
             <?php if ($paso === 'restablecer' && $token !== ''): ?>
